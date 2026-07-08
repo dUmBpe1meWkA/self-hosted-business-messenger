@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mattermost:
+    image: mattermost/mattermost-team-edition:10.12
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: ${MM_SQLSETTINGS_DATASOURCE}
+      MM_SERVICESETTINGS_SITEURL: ${MM_SERVICESETTINGS_SITEURL}
+      MM_FILESETTINGS_DIRECTORY: ${MM_FILESETTINGS_DIRECTORY}
+      MM_SERVICESETTINGS_ENABLELOCALMODE: ${MM_SERVICESETTINGS_ENABLELOCALMODE}
+    volumes:
+      - mattermost-config:/mattermost/config
+      - mattermost-data:/mattermost/data
+      - mattermost-logs:/mattermost/logs
+      - mattermost-plugins:/mattermost/plugins
+      - mattermost-client-plugins:/mattermost/client/plugins
+    healthcheck:
+      test: ["CMD", "/mattermost/bin/mattermost", "version"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      - mattermost
+      - admin-panel
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${HOST_INSTALL_DIR}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  admin-panel:
+    build:
+      context: .
+      dockerfile: admin_service/Dockerfile
+    restart: unless-stopped
+    environment:
+      ADMIN_PANEL_TOKEN: ${ADMIN_PANEL_TOKEN}
+      INSTALL_DIR: ${HOST_INSTALL_DIR}
+    volumes:
+      - ${HOST_INSTALL_DIR}:${HOST_INSTALL_DIR}
+      - ${HOST_INSTALL_DIR}/installer:/app/installer:ro
+      - ${HOST_INSTALL_DIR}/admin_service:/app/admin_service:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["python", "-m", "admin_service.app"]
+
+volumes:
+  postgres-data:
+  mattermost-config:
+  mattermost-data:
+  mattermost-logs:
+  mattermost-plugins:
+  mattermost-client-plugins:
+  caddy-data:
+  caddy-config:
