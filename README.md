@@ -1,8 +1,12 @@
 # Self-Hosted Business Messenger
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Boxed deployment toolkit for a small-company self-hosted messenger based on Mattermost.
 
 The project packages a practical runtime around Mattermost Team Edition: PostgreSQL, Caddy, a small local admin service, generated configuration, and backup/restore helpers.
+
+Portfolio: [lu3x.duckdns.org](https://lu3x.duckdns.org/)
 
 ## Features
 
@@ -83,3 +87,7 @@ Do not commit generated `.env` files, dumps, backups, or local install directori
 The admin service mounts `/var/run/docker.sock` so it can operate Docker Compose. That is effectively host-level administrative access. In production, expose the admin panel only to trusted operators through a firewall, VPN, reverse-proxy allowlist, or equivalent network control.
 
 See [docs/security.md](docs/security.md) for details.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
